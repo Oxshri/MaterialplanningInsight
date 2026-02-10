@@ -1,0 +1,330 @@
+/* Enter your custom styles here */
+/* Material Planning Insights - Custom Styles */
+
+/* Page styling */
+.sapMPage {
+    background-color: #f5f5f5;
+}
+
+/* Panel styling */
+.sapMPanel {
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    border-radius: 4px;
+}
+
+.sapMPanelHdr {
+    background-color: #0854a0;
+    color: white;
+    font-weight: 600;
+    padding: 12px 16px;
+}
+
+/* Form styling */
+.sapUiForm {
+    background-color: white;
+    padding: 16px;
+}
+
+/* Input fields */
+.sapMInputBase {
+    border-radius: 4px;
+}
+
+.sapMMultiComboBox {
+    border-radius: 4px;
+}
+
+/* Buttons */
+.sapMBtn {
+    border-radius: 4px;
+    font-weight: 500;
+}
+
+.sapMBtnEmphasized {
+    background-color: #0854a0;
+    border-color: #0854a0;
+}
+
+.sapMBtnEmphasized:hover {
+    background-color: #0a6ed1;
+    border-color: #0a6ed1;
+}
+
+/* Table styling */
+.sapUiTable {
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    background-color: white;
+}
+
+.sapUiTableHdr {
+    background-color: #fafafa;
+    border-bottom: 2px solid #0854a0;
+}
+
+.sapUiTableColHdr {
+    font-weight: 600;
+    color: #333;
+}
+
+/* Toolbar styling */
+.sapMTB {
+    background-color: white;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+/* Responsive margins */
+.sapUiResponsiveMargin {
+    margin: 16px;
+}
+
+.sapUiSmallMargin {
+    margin: 8px;
+}
+
+/* Loading indicator */
+.sapUiBusy {
+    opacity: 0.6;
+}
+
+/* Custom classes for specific elements */
+.materialPlanningTitle {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #0854a0;
+    margin-bottom: 16px;
+}
+
+.filterSection {
+    background-color: white;
+    padding: 20px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.reportSection {
+    background-color: white;
+    padding: 20px;
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    margin-top: 16px;
+}
+
+/* Status indicators */
+.statusSuccess {
+    color: #2da44e;
+    font-weight: 600;
+}
+
+.statusWarning {
+    color: #bf8700;
+    font-weight: 600;
+}
+
+.statusError {
+    color: #cf222e;
+    font-weight: 600;
+}
+
+/* Improve form layout */
+.sapUiFormResGrid>div {
+    padding: 8px 0;
+}
+
+/* Better spacing for labels */
+.sapMLabel {
+    font-weight: 500;
+    color: #333;
+    padding-top: 8px;
+}
+
+/* Improve MultiComboBox appearance */
+.sapMMultiComboBoxBorder {
+    border: 1px solid #d0d0d0;
+}
+
+.sapMMultiComboBoxBorder:hover {
+    border-color: #0854a0;
+}
+
+.sapMMultiComboBoxBorder:focus {
+    border-color: #0854a0;
+    box-shadow: 0 0 0 2px rgba(8, 84, 160, 0.2);
+}
+
+/* Date range picker styling */
+.sapMDRS {
+    border-radius: 4px;
+}
+
+/* Enhance panel content */
+.sapMPanelContent {
+    padding: 16px;
+}
+
+/* Table row hover effect */
+.sapUiTableRow:hover {
+    background-color: #f5f5f5;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* Report Table Cell Styling */
+
+/* Data cells - No highlighting */
+.dataCell {
+    padding: 8px !important;
+}
+
+/* ========== PIR STYLING ========== */
+.pirColumnHeader {
+    font-weight: 600 !important;
+}
+
+
+.avgPirCell {
+    font-weight: 600 !important;
+}
+
+/* ========== SALES STYLING ========== */
+.salesColumnHeader {
+    font-weight: 600 !important;
+}
+
+
+.avgSalesCell {
+    font-weight: 600 !important;
+}
+
+/* ========== CONSUMPTION STYLING ========== */
+.consumptionColumnHeader {
+    font-weight: 600 !important;
+}
+
+
+.avgConsCell {
+    font-weight: 600 !important;
+}
+
+/* ========== STOCK STYLING ========== */
+.stockColumnHeader {
+    font-weight: 600 !important;
+}
+
+
+/* ========== SHORTAGE STYLING ========== */
+.shortageColumnHeader {
+    font-weight: 600 !important;
+}
+
+.shortageCell {
+    font-weight: 600 !important;
+}
+
+/* Average cells - Green background */
+.averageCell {
+    background-color: #c8e6c9 !important;
+    font-weight: 600 !important;
+    padding: 8px !important;
+}
+
+/* Shortage cells - Red background when shortage exists */
+.shortageCell {
+    padding: 8px !important;
+}
+
+.shortageCell[data-shortage="true"] {
+    background-color: #ffcdd2 !important;
+    color: #c62828 !important;
+    font-weight: 600 !important;
+}
+
+/* Table column headers */
+.sapUiTableCol {
+    background-color: #f5f5f5;
+}
+
+/* Improve table cell padding */
+.sapUiTableCell {
+    padding: 8px 12px !important;
+}
+
+/* Text alignment for numeric cells */
+.sapUiTableCell .sapMText {
+    text-align: right;
+}
+
+/* Fixed column styling */
+.sapUiTableColFixed {
+    background-color: #fafafa;
+    font-weight: 500;
+}
+
+/* Responsive table */
+@media (max-width: 768px) {
+    .sapUiTable {
+        font-size: 0.875rem;
+    }
+
+    .sapUiTableCell {
+        padding: 6px 8px !important;
+    }
+}
+
+/* Status Flag Styling */
+.statusCritical {
+    color: #D32F2F !important;
+    font-weight: 700 !important;
+}
+
+.statusLow {
+    color: #F57C00 !important;
+    font-weight: 600 !important;
+}
+
+.statusOK {
+    color: #388E3C !important;
+    font-weight: 500 !important;
+}
+
+/* Variance cell styling */
+.variancePositive {
+    color: #2e7d32 !important;
+    font-weight: 600 !important;
+}
+
+.varianceNegative {
+    color: #c62828 !important;
+    font-weight: 600 !important;
+}
+
+/* Months of Supply styling */
+.mosLow {
+    color: #d32f2f !important;
+    font-weight: 600 !important;
+}
+
+.mosNormal {
+    color: #388e3c !important;
+}
+
+.mosHigh {
+    color: #1976d2 !important;
+}

@@ -1,0 +1,157 @@
+{
+  "_version": "1.81.0",
+  "sap.app": {
+    "id": "materialplanninginsights",
+    "type": "application",
+    "i18n": "i18n/i18n.properties",
+    "applicationVersion": {
+      "version": "0.0.1"
+    },
+    "title": "{{appTitle}}",
+    "description": "{{appDescription}}",
+    "resources": "resources.json",
+    "sourceTemplate": {
+      "id": "@sap/generator-fiori:basic",
+      "version": "1.20.1",
+      "toolsId": "48dcf837-067f-4671-9ab0-837a7c89895e"
+    },
+    "dataSources": {
+      "mainService": {
+        "uri": "/sap/opu/odata/sap/YY1_SALESDATA_API_CDS/",
+        "type": "OData",
+        "settings": {
+          "annotations": [],
+          "localUri": "localService/mainService/metadata.xml",
+          "odataVersion": "2.0"
+        }
+      },
+      "YY1_PIRUPLOADPLAN_CDS": {
+        "uri": "/sap/opu/odata/sap/YY1_PIRUPLOADPLAN_CDS/",
+        "type": "OData",
+        "settings": {
+          "annotations": [],
+          "localUri": "localService/YY1_PIRUPLOADPLAN_CDS/metadata.xml",
+          "odataVersion": "2.0"
+        }
+      },
+      "YY1_API_StockQuantityCurr": {
+        "uri": "/sap/opu/odata/sap/YY1_API_STOCKQUANTITYCURR_CDS/",
+        "type": "OData",
+        "settings": {
+          "annotations": [],
+          "localUri": "localService/YY1_API_StockQuantityCurr/metadata.xml",
+          "odataVersion": "2.0"
+        }
+      }
+    }
+  },
+  "sap.ui": {
+    "technology": "UI5",
+    "icons": {
+      "icon": "",
+      "favIcon": "",
+      "phone": "",
+      "phone@2": "",
+      "tablet": "",
+      "tablet@2": ""
+    },
+    "deviceTypes": {
+      "desktop": true,
+      "tablet": true,
+      "phone": true
+    }
+  },
+  "sap.ui5": {
+    "flexEnabled": true,
+    "dependencies": {
+      "minUI5Version": "1.143.2",
+      "libs": {
+        "sap.m": {},
+        "sap.ui.core": {},
+        "sap.ui.table": {}
+      }
+    },
+    "contentDensities": {
+      "compact": true,
+      "cozy": true
+    },
+    "models": {
+      "i18n": {
+        "type": "sap.ui.model.resource.ResourceModel",
+        "settings": {
+          "bundleName": "materialplanninginsights.i18n.i18n",
+          "enhanceI18n": true,
+          "supportedLocales": [
+            "en"
+          ],
+          "fallbackLocale": "en"
+        }
+      },
+      "": {
+        "dataSource": "mainService",
+        "preload": true,
+        "settings": {
+          "defaultBindingMode": "TwoWay",
+          "useBatch": true
+        }
+      },
+      "YY1_PIRUPLOADPLAN_CDS": {
+        "dataSource": "YY1_PIRUPLOADPLAN_CDS",
+        "preload": true,
+        "settings": {
+          "defaultBindingMode": "OneWay",
+          "useBatch": true
+        }
+      },
+      "stockModel": {
+        "dataSource": "YY1_API_StockQuantityCurr",
+        "preload": true,
+        "settings": {
+          "defaultBindingMode": "OneWay",
+          "useBatch": true
+        }
+      }
+    },
+    "resources": {
+      "css": [
+        {
+          "uri": "css/style.css"
+        }
+      ]
+    },
+    "routing": {
+      "config": {
+        "routerClass": "sap.m.routing.Router",
+        "controlAggregation": "pages",
+        "controlId": "app",
+        "transition": "slide",
+        "type": "View",
+        "viewType": "XML",
+        "path": "materialplanninginsights.view",
+        "async": true,
+        "viewPath": "materialplanninginsights.view"
+      },
+      "routes": [
+        {
+          "name": "RouteMaterialPlanningInsights",
+          "pattern": ":?query:",
+          "target": [
+            "TargetMaterialPlanningInsights"
+          ]
+        }
+      ],
+      "targets": {
+        "TargetMaterialPlanningInsights": {
+          "id": "MaterialPlanningInsights",
+          "name": "MaterialPlanningInsights"
+        }
+      }
+    },
+    "rootView": {
+      "viewName": "materialplanninginsights.view.App",
+      "type": "XML",
+      "id": "App",
+      "async": true
+    }
+  }
+}

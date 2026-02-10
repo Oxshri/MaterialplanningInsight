@@ -1,0 +1,159 @@
+<mvc:View controllerName="materialplanninginsights.controller.MaterialPlanningInsights"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns="sap.m"
+    xmlns:core="sap.ui.core"
+    xmlns:table="sap.ui.table"
+    xmlns:f="sap.ui.layout.form"
+    height="100%">
+    <Page id="page" title="Sales &amp; Demand Analysis Report" showHeader="true">
+        <content>
+            <VBox class="sapUiSmallMargin">
+                <!-- Input Selection Screen -->
+                <Panel headerText="Input Selection" class="sapUiResponsiveMargin" width="auto">
+                    <content>
+                        <f:SimpleForm id="filterForm" 
+                            editable="true" 
+                            layout="ResponsiveGridLayout" 
+                            labelSpanXL="3" 
+                            labelSpanL="3" 
+                            labelSpanM="3" 
+                            labelSpanS="12" 
+                            adjustLabelSpan="false" 
+                            emptySpanXL="4" 
+                            emptySpanL="4" 
+                            emptySpanM="4" 
+                            emptySpanS="0" 
+                            columnsXL="2" 
+                            columnsL="2" 
+                            columnsM="1" 
+                            singleContainerFullSize="false">
+                            <f:content>
+                                <!-- Material Selection -->
+                            <Label text="Materials" required="false"/>
+                            <MultiInput id="materialFilter" 
+                                placeholder="Enter material codes (press Enter after each)" 
+                                width="100%"
+                                showValueHelp="true"
+                                valueHelpRequest="onMaterialValueHelp"
+                                suggestionItems="{viewModel>/materials}">
+                                <suggestionItems>
+                                    <core:Item key="{viewModel>Material}" 
+                                            text="{viewModel>Material} - {viewModel>MaterialDescription}"/>
+                                </suggestionItems>
+                            </MultiInput>
+
+                                <!-- Material Type Selection -->
+                                <Label text="Material Type" required="false"/>
+                                <MultiComboBox id="materialTypeFilter" 
+                                    placeholder="Select Material Types (Multiple Selection)" 
+                                    width="100%"
+                                    selectionChange="onMaterialTypeSelectionChange">
+                                    <core:Item key="FERT" text="FERT - Finished Goods"/>
+                                    <core:Item key="HALB" text="HALB - Semi-Finished Goods"/>
+                                    <core:Item key="ROH" text="ROH - Raw Materials"/>
+                                    <core:Item key="VERP" text="VERP - Packaging Materials"/>
+                                </MultiComboBox>
+
+                                <!-- Date Range Selection -->
+                                <Label text="Date Range" required="true"/>
+                                <DateRangeSelection id="dateRangeFilter" 
+                                    placeholder="Select Date Range (6-month rolling window)" 
+                                    width="100%"
+                                    displayFormat="dd.MM.yyyy"
+                                    change="onDateRangeChange"/>
+
+                                <!-- Data Type Selection -->
+                                <Label text="Include Data Types" required="false"/>
+                                <HBox>
+                                    <CheckBox id="includePIR" text="PIR Data" selected="true" class="sapUiSmallMarginEnd"/>
+                                    <CheckBox id="includeSales" text="Sales Data" selected="true" class="sapUiSmallMarginEnd"/>
+                                    <CheckBox id="includeConsumption" text="Consumption Data" selected="true"/>
+                                </HBox>
+                            </f:content>
+                        </f:SimpleForm>
+
+                        <!-- Action Buttons -->
+                        <Toolbar class="sapUiTinyMarginTop">
+                            <ToolbarSpacer/>
+                            <Button id="btnExecute" 
+                                text="Execute" 
+                                icon="sap-icon://play" 
+                                press="onExecute" 
+                                type="Emphasized"/>
+                            <Button id="btnClear" 
+                                text="Clear Filters" 
+                                icon="sap-icon://clear-filter" 
+                                press="onClearFilters" 
+                                type="Default"/>
+                        </Toolbar>
+                    </content>
+                </Panel>
+
+                <!-- Report Results Panel -->
+                <Panel id="reportPanel" 
+                    headerText="Sales &amp; Demand Analysis Report" 
+                    class="sapUiResponsiveMargin" 
+                    width="auto"
+                    visible="{viewModel>/reportVisible}">
+                    <headerToolbar>
+                        <OverflowToolbar>
+                            <Title text="Sales &amp; Demand Analysis Report" level="H2"/>
+                            <ToolbarSpacer/>
+                            <Text text="Total Materials: {viewModel>/reportData/length}"/>
+                            <Button id="btnExport" 
+                                text="Export to Excel" 
+                                icon="sap-icon://excel-attachment" 
+                                press="onExportToExcel" 
+                                type="Default"/>
+                            <Button id="btnRefresh" 
+                                text="Refresh" 
+                                icon="sap-icon://refresh" 
+                                press="onRefresh" 
+                                type="Default"/>
+                        </OverflowToolbar>
+                    </headerToolbar>
+                    <content>
+                        <!-- Report Table with Dynamic Columns -->
+                        <table:Table id="reportTable"
+                            rows="{viewModel>/reportData}"
+                            selectionMode="MultiToggle"
+                            visibleRowCount="20"
+                            enableColumnReordering="true"
+                            enableSelectAll="true"
+                            ariaLabelledBy="title"
+                            class="sapUiSmallMarginTop"
+                            columnHeaderHeight="60">
+                            
+                            <!-- Fixed Columns: Material & Description -->
+                            <table:columns>
+                                <table:Column width="10rem" sortProperty="material" filterProperty="material">
+                                    <Label text="Material"/>
+                                    <table:template>
+                                        <Text text="{viewModel>material}" wrapping="false"/>
+                                    </table:template>
+                                </table:Column>
+                                
+                                <table:Column width="15rem" sortProperty="materialDescription" filterProperty="materialDescription">
+                                    <Label text="Material Description"/>
+                                    <table:template>
+                                        <Text text="{viewModel>materialDescription}" wrapping="false"/>
+                                    </table:template>
+                                </table:Column>
+
+                                <table:Column width="8rem" sortProperty="materialType" filterProperty="materialType">
+                                    <Label text="Material Type"/>
+                                    <table:template>
+                                        <Text text="{viewModel>materialType}" wrapping="false"/>
+                                    </table:template>
+                                </table:Column>
+                            </table:columns>
+                            
+                            <!-- Dynamic columns will be added programmatically in controller -->
+                            
+                        </table:Table>
+                    </content>
+                </Panel>
+            </VBox>
+        </content>
+    </Page>
+</mvc:View>
