@@ -6,8 +6,9 @@ sap.ui.define([
     "sap/ui/model/FilterOperator",
     "sap/m/MessageToast",
     "sap/m/MessageBox",
+    "sap/ui/export/Spreadsheet",
     "../util/DataAggregator"
-], function (Controller, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, DataAggregator) {
+], function (Controller, JSONModel, Filter, FilterOperator, MessageToast, MessageBox, Spreadsheet, DataAggregator) {
     "use strict";
     return Controller.extend("com.sap.materialplanninginsights.controller.MaterialPlanningInsights", {
         onInit: function () {
@@ -200,13 +201,33 @@ sap.ui.define([
             var aSelectedMaterials = [];
             if (oMaterialFilter) {
                 var aTokens = oMaterialFilter.getTokens();
+                if (aTokens && aTokens.length > 0) {
                 aSelectedMaterials = aTokens.map(function (oToken) {
                     return oToken.getKey() || oToken.getText();
                 });
+                }
+                // If no tokens, read directly from the input value
+                if (aSelectedMaterials.length === 0) {
+                    var sValue = oMaterialFilter.getValue();
+                    if (sValue && sValue.trim()) {
+                        // Split by comma, semicolon, or space to support multiple materials
+                        var aMaterials = sValue.split(/[,;\s]+/).filter(function (s) {
+                            return s.trim().length > 0;
+                        });
+                        aSelectedMaterials = aMaterials.map(function (s) {
+                            return s.trim().toUpperCase();
+                        });
+                    }
+                }
             }
 
             // Get selected material types
             var aSelectedMaterialTypes = oMaterialTypeFilter ? oMaterialTypeFilter.getSelectedKeys() : [];
+                       // Debug logging
+            console.log("=== FILTER DEBUG ===");
+            console.log("Selected Materials:", aSelectedMaterials);
+            console.log("Selected Material Types:", aSelectedMaterialTypes);
+            console.log("Date Range:", oStartDate, "to", oEndDate);
             // Get data type selections
             var bIncludePIR = this.byId("includePIR").getSelected();
             var bIncludeSales = this.byId("includeSales").getSelected();
@@ -335,8 +356,8 @@ sap.ui.define([
                             oMat.consMonth3 + oMat.consMonth4 + oMat.consMonth5;
                         oMat.avgConsumption = Math.round(totalCons / 6);
 
-                        // Calculate shortage (PIR - Stock)
-                        oMat.shortageQty = Math.max(0, oMat.avgPIR - oMat.availableStock);
+                        // Calculate shortage: Current month PIR - Current month Sales - Available Stock
+                        oMat.shortageQty = oMat.pirMonth0 - oMat.salesMonth0 - oMat.availableStock;
                     });
 
                     return oMaterialMap;
@@ -442,10 +463,19 @@ sap.ui.define([
                 width: "90px",
                 hAlign: "End"
             }));
-            // ========== SHORTAGE COLUMN (RED) ==========
+            // ========== SHORTAGE COLUMN (RED for positive values) ==========
             oTable.addColumn(new sap.ui.table.Column({
                 label: new sap.m.Label({ text: "Shortage Qty" }).addStyleClass("shortageColumnHeader"),
-                template: new sap.m.Text({ text: "{viewModel>shortageQty}" }).addStyleClass("shortageCell"),
+                template: new sap.m.ObjectStatus({
+                    text: "{viewModel>shortageQty}",
+                    state: {
+                        path: "viewModel>shortageQty",
+                        formatter: function (value) {
+                            // Red color for positive shortage (indicates shortage exists)
+                            return value > 0 ? "Error" : "None";
+                        }
+                    }
+                }),
                 width: "90px",
                 hAlign: "End"
             }));
@@ -491,8 +521,20 @@ sap.ui.define([
             }
             return aFilters;
         },
-        _buildPIRFilters: function (aSelectedMaterialTypes, oStartDate, oEndDate) {
+         _buildPIRFilters: function (aSelectedMaterials, aSelectedMaterialTypes, oStartDate, oEndDate) {
             var aFilters = [];
+
+            // // Material filters - use EQ for each selected material
+            // if (aSelectedMaterials && aSelectedMaterials.length > 0) {
+            //     var aMaterialFilters = aSelectedMaterials.map(function (sMaterial) {
+            //         return new Filter("MATERIAL", FilterOperator.EQ, sMaterial);
+            //     });
+            //     aFilters.push(new Filter({
+            //         filters: aMaterialFilters,
+            //         and: false
+            //     }));
+            // }
+
             // Note: MaterialType field doesn't exist in YY1_PIRUPLOADPLAN metadata
             // Skipping MaterialType filter - will be handled in DataAggregator if needed
             // Date range filters using PIRDATE (string field in YYYYMMDD format)
@@ -530,6 +572,65 @@ sap.ui.define([
             // No filters needed - load all stock data
             return aFilters;
         },
+        /**
+         * Build custom OData filter string from Filter objects
+         * This ensures proper quoting of string values with special characters
+         * @param {Array} aFilters - Array of sap.ui.model.Filter objects
+         * @returns {string} Custom $filter string or null
+         */
+        _buildCustomFilterString: function (aFilters) {
+            if (!aFilters || aFilters.length === 0) {
+                return null;
+            }
+
+            var aFilterStrings = [];
+
+            for (var i = 0; i < aFilters.length; i++) {
+                var oFilter = aFilters[i];
+
+                // Handle multi-filter (OR/AND combinations)
+                if (oFilter.aFilters && oFilter.aFilters.length > 0) {
+                    var aSubFilters = [];
+                    for (var j = 0; j < oFilter.aFilters.length; j++) {
+                        var oSubFilter = oFilter.aFilters[j];
+                        if (oSubFilter.sPath && oSubFilter.sOperator) {
+                            var sValue = oSubFilter.oValue1;
+                            // Quote string values
+                            if (typeof sValue === 'string') {
+                                sValue = "'" + sValue + "'";
+                            }
+                            aSubFilters.push(oSubFilter.sPath + " " + oSubFilter.sOperator.toLowerCase() + " " + sValue);
+                        }
+                    }
+                    if (aSubFilters.length > 0) {
+                        var sConnector = oFilter.bAnd ? " and " : " or ";
+                        aFilterStrings.push("(" + aSubFilters.join(sConnector) + ")");
+                    }
+                }
+                // Handle single filter
+                else if (oFilter.sPath && oFilter.sOperator) {
+                    var sFilterValue = oFilter.oValue1;
+                    var sFilterValue2 = oFilter.oValue2;
+
+                    // Quote string values
+                    if (typeof sFilterValue === 'string') {
+                        sFilterValue = "'" + sFilterValue + "'";
+                    }
+                    if (typeof sFilterValue2 === 'string') {
+                        sFilterValue2 = "'" + sFilterValue2 + "'";
+                    }
+
+                    // Handle BT (between) operator
+                    if (oFilter.sOperator === "BT") {
+                        aFilterStrings.push("(" + oFilter.sPath + " ge " + sFilterValue + " and " + oFilter.sPath + " le " + sFilterValue2 + ")");
+                    } else {
+                        aFilterStrings.push(oFilter.sPath + " " + oFilter.sOperator.toLowerCase() + " " + sFilterValue);
+                    }
+                }
+            }
+
+            return aFilterStrings.length > 0 ? aFilterStrings.join(" and ") : null;
+        },
         _loadPIRData: function (aFilters) {
             var that = this;
             return new Promise(function (resolve, reject) {
@@ -539,15 +640,41 @@ sap.ui.define([
                     resolve([]);
                     return;
                 }
+
+                // Build custom filter string to ensure proper quoting
+                var sCustomFilter = that._buildCustomFilterString(aFilters);
+                var oReadParams = {};
+
+                if (sCustomFilter) {
+                    // Use urlParameters to pass custom $filter
+                    oReadParams.urlParameters = {
+                        "$filter": sCustomFilter
+                    };
+                } else {
+                    // Use standard filters if no custom filter needed
+                    oReadParams.filters = aFilters || [];
+                }
+
                 oModel.read("/YY1_PIRUPLOADPLAN", {
-                    filters: aFilters || [],
+                    ...oReadParams,
                     success: function (oData) {
                         console.log("PIR data loaded:", oData.results ? oData.results.length : 0, "records");
                         resolve(oData.results || []);
                     },
                     error: function (oError) {
                         console.error("Error loading PIR data:", oError);
-                        MessageToast.show("PIR data could not be loaded");
+                        var sErrorMsg = "PIR data could not be loaded";
+                        try {
+                            if (oError.responseText) {
+                                var oErrorResponse = JSON.parse(oError.responseText);
+                                if (oErrorResponse.error && oErrorResponse.error.message) {
+                                    sErrorMsg += ": " + oErrorResponse.error.message.value;
+                                }
+                            }
+                        } catch (e) {
+                            // Ignore JSON parse errors
+                        }
+                        MessageToast.show(sErrorMsg);
                         resolve([]);
                     }
                 });
@@ -585,8 +712,23 @@ sap.ui.define([
                     resolve([]);
                     return;
                 }
+
+                // Build custom filter string to ensure proper quoting
+                var sCustomFilter = that._buildCustomFilterString(aFilters);
+                var oReadParams = {};
+
+                if (sCustomFilter) {
+                    // Use urlParameters to pass custom $filter
+                    oReadParams.urlParameters = {
+                        "$filter": sCustomFilter
+                    };
+                } else {
+                    // Use standard filters if no custom filter needed
+                    oReadParams.filters = aFilters || [];
+                }
+
                 oModel.read("/  ", {
-                    filters: aFilters || [],
+                    ...oReadParams,
                     success: function (oData) {
                         console.log("Consumption data loaded:", oData.results ? oData.results.length : 0, "records");
                         resolve(oData.results || []);
@@ -873,14 +1015,204 @@ sap.ui.define([
             });
         },
         onMaterialTypeSelectionChange: function () {
-            // Handle material type selection change if needed
+            // When material type changes, optionally clear material filter to avoid conflicts
+            var oMaterialFilter = this.byId("materialFilter");
+            var oMaterialTypeFilter = this.byId("materialTypeFilter");
+
+            if (oMaterialTypeFilter && oMaterialFilter) {
+                var aSelectedTypes = oMaterialTypeFilter.getSelectedKeys();
+                if (aSelectedTypes.length > 0) {
+                    // Show info that material type filter is active
+                    var sTypes = aSelectedTypes.join(", ");
+                    MessageToast.show("Filtering by material types: " + sTypes);
+                }
+            }
         },
         onDateRangeChange: function () {
-            // Handle date range change if needed
+            // Validate date range when changed
+            var oDateRangeFilter = this.byId("dateRangeFilter");
+            if (!oDateRangeFilter) {
+                return;
+            }
+
+            var oStartDate = oDateRangeFilter.getDateValue();
+            var oEndDate = oDateRangeFilter.getSecondDateValue();
+
+            if (oStartDate && oEndDate) {
+                // Check if date range is valid
+                if (oStartDate > oEndDate) {
+                    MessageBox.warning("Start date cannot be after end date. Please adjust your selection.");
+                    oDateRangeFilter.setDateValue(null);
+                    oDateRangeFilter.setSecondDateValue(null);
+                    return;
+                }
+
+                // Calculate date range in months
+                var nMonthDiff = (oEndDate.getFullYear() - oStartDate.getFullYear()) * 12 +
+                    (oEndDate.getMonth() - oStartDate.getMonth());
+
+                if (nMonthDiff > 12) {
+                    MessageBox.information("You've selected a date range of " + nMonthDiff + " months. " +
+                        "The report will show data for the last 6 months from the end date.");
+                }
+            }
         },
         onExportToExcel: function () {
-            MessageToast.show("Export to Excel functionality to be implemented");
-            // TODO: Implement Excel export using sap.ui.export library
+            var oViewModel = this.getView().getModel("viewModel");
+            var aReportData = oViewModel.getProperty("/reportData");
+
+            if (!aReportData || aReportData.length === 0) {
+                MessageBox.warning("No data available to export. Please generate a report first.");
+                return;
+            }
+
+            // Create export settings
+            var oSettings = {
+                workbook: {
+                    columns: this._getExcelColumns(),
+                    context: {
+                        sheetName: "Material Planning Insights"
+                    }
+                },
+                dataSource: aReportData,
+                fileName: "MaterialPlanningInsights_" + new Date().toISOString().split('T')[0] + ".xlsx",
+                worker: false
+            };
+
+            // Create and execute export
+            var oSheet = new Spreadsheet(oSettings);
+            oSheet.build().then(function () {
+                MessageToast.show("Excel file exported successfully");
+            }).catch(function (oError) {
+                MessageBox.error("Error exporting to Excel: " + oError.message);
+            });
+        },
+
+        _getExcelColumns: function () {
+            // Define columns for Excel export
+            var oEndDate = new Date();
+            var aMonthLabels = this._generateMonthLabels(oEndDate);
+            var aColumns = [];
+
+            // Fixed columns
+            aColumns.push(
+                { label: "Material", property: "material", type: "string" },
+                { label: "Material Description", property: "materialDescription", type: "string" }
+            );
+
+            // PIR columns
+            for (var i = 0; i < 6; i++) {
+                aColumns.push({
+                    label: aMonthLabels[i] + " PIR",
+                    property: "pirMonth" + i,
+                    type: "number"
+                });
+            }
+            aColumns.push({ label: "Avg PIR", property: "avgPIR", type: "number" });
+
+            // Sales columns
+            for (var j = 0; j < 6; j++) {
+                aColumns.push({
+                    label: aMonthLabels[j] + " Sales",
+                    property: "salesMonth" + j,
+                    type: "number"
+                });
+            }
+            aColumns.push({ label: "Avg Sales", property: "avgSales", type: "number" });
+
+            // Consumption columns
+            for (var k = 0; k < 6; k++) {
+                aColumns.push({
+                    label: aMonthLabels[k] + " Consumption",
+                    property: "consMonth" + k,
+                    type: "number"
+                });
+            }
+            aColumns.push({ label: "Avg Consumption", property: "avgConsumption", type: "number" });
+
+            // Stock and shortage columns
+            aColumns.push(
+                { label: "Available Stock", property: "availableStock", type: "number" },
+                { label: "Shortage Qty", property: "shortageQty", type: "number" }
+            );
+
+            return aColumns;
+        },
+        onMaterialSubmit: function (oEvent) {
+            // Handle when user types a material code and presses Enter
+            var oMultiInput = oEvent.getSource();
+            var sValue = oEvent.getParameter("value");
+
+            if (sValue && sValue.trim()) {
+                var sMaterial = sValue.trim().toUpperCase();
+
+                // Create and add token
+                var oToken = new sap.m.Token({
+                    key: sMaterial,
+                    text: sMaterial
+                });
+                oMultiInput.addToken(oToken);
+
+                // Clear the input value
+                oMultiInput.setValue("");
+
+                console.log("Material token created:", sMaterial);
+                MessageToast.show("Material " + sMaterial + " added to filter");
+            }
+        },
+
+        onMaterialValueHelp: function (oEvent) {
+            // Open value help dialog for material selection
+            var oMultiInput = oEvent.getSource();
+            var oViewModel = this.getView().getModel("viewModel");
+            var aMaterials = oViewModel.getProperty("/materials");
+
+            if (!aMaterials || aMaterials.length === 0) {
+                MessageBox.information("No materials available. Please wait for data to load.");
+                return;
+            }
+
+            // Create a simple selection dialog
+            if (!this._materialDialog) {
+                this._materialDialog = new sap.m.SelectDialog({
+                    title: "Select Materials",
+                    items: {
+                        path: "viewModel>/materials",
+                        template: new sap.m.StandardListItem({
+                            title: "{viewModel>Material}",
+                            description: "{viewModel>MaterialDescription}",
+                            type: "Active"
+                        })
+                    },
+                    multiSelect: true,
+                    confirm: function (oEvent) {
+                        var aSelectedItems = oEvent.getParameter("selectedItems");
+                        aSelectedItems.forEach(function (oItem) {
+                            var sKey = oItem.getTitle();
+                            var sText = oItem.getTitle() + " - " + oItem.getDescription();
+                            oMultiInput.addToken(new sap.m.Token({
+                                key: sKey,
+                                text: sKey
+                            }));
+                        });
+                    },
+                    search: function (oEvent) {
+                        var sValue = oEvent.getParameter("value");
+                        var oFilter = new Filter({
+                            filters: [
+                                new Filter("Material", FilterOperator.Contains, sValue),
+                                new Filter("MaterialDescription", FilterOperator.Contains, sValue)
+                            ],
+                            and: false
+                        });
+                        var oBinding = oEvent.getSource().getBinding("items");
+                        oBinding.filter([oFilter]);
+                    }
+                });
+                this.getView().addDependent(this._materialDialog);
+            }
+
+            this._materialDialog.open();
         },
         onRefresh: function () {
             this._loadInitialData();

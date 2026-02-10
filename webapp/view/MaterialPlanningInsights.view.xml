@@ -35,6 +35,7 @@
                                 width="100%"
                                 showValueHelp="true"
                                 valueHelpRequest="onMaterialValueHelp"
+                                submit="onMaterialSubmit"
                                 suggestionItems="{viewModel>/materials}">
                                 <suggestionItems>
                                     <core:Item key="{viewModel>Material}" 
